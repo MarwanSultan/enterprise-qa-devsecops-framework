@@ -1,0 +1,33 @@
+{
+  "name": "enterprise-qa-devsecops-framework",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "prepare": "husky",
+    "hooks:install": "husky",
+    "lint-staged": "lint-staged",
+    "check": "node --check playwright.config.js && node --check mock-api/server.js && node --check e2e/ssa-critical.spec.js && node --check e2e/api.spec.js && node --check e2e/contracts/item.contract.spec.js && node --check e2e/routes.spec.js",
+    "test": "playwright test",
+    "test:ui": "playwright test e2e/ssa-critical.spec.js",
+    "test:api": "playwright test e2e/api.spec.js --project=chromium",
+    "test:contract": "playwright test e2e/contracts/item.contract.spec.js --project=chromium",
+    "test:routes": "playwright test e2e/routes.spec.js --project=chromium",
+    "test:all": "npm run test:ui && npm run test:api && npm run test:contract && npm run test:routes",
+    "report": "allure generate artifacts/allure-results -o artifacts/allure-report --clean",
+    "report:open": "allure open artifacts/allure-report"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.1",
+    "@types/node": "^26.6.12",
+    "allure-commandline": "2.32.0",
+    "axe-core": "4.10.3",
+    "husky": "9.1.7",
+    "lint-staged": "15.5.1"
+  },
+  "lint-staged": {
+    "*.py": [
+      ".venv/bin/ruff check --fix",
+      ".venv/bin/ruff format"
+    ]
+  }
+}

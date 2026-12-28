@@ -1,0 +1,7 @@
+#!/usr/bin/env sh
+. "$(dirname -- "$0")/_/husky.sh"
+
+.venv/bin/mypy src
+.venv/bin/pytest tests/api -q
+.venv/bin/python -m pip check
+

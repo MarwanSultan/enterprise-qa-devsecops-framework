@@ -1,0 +1,11 @@
+title = "Enterprise QA Gitleaks configuration"
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "ssa-test-placeholder"
+description = "Reject SSA test placeholders that resemble credentials"
+regex = '''(?i)(ssa[_-]?qa[_-]?(password|token|secret)\s*[:=]\s*[^\s]+)'''
+tags = ["credential", "ssa"]
+

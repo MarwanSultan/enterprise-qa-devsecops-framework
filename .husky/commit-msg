@@ -1,0 +1,9 @@
+#!/usr/bin/env sh
+. "$(dirname -- "$0")/_/husky.sh"
+
+commit_msg="$(cat "$1")"
+case "$commit_msg" in
+  feat:*|fix:*|refactor:*|security:*|docs:*|ci:*|chore:*|test:*) ;;
+  *) echo "Commit message must use a conventional prefix." >&2; exit 1 ;;
+esac
+
