@@ -153,13 +153,14 @@ jobs:
             git -C previous-report push origin gh-pages
           else
             mkdir gh-pages-history
-            git -C gh-pages-history init --initial-branch=gh-pages
+            git -C gh-pages-history init
+            git -C gh-pages-history checkout --orphan gh-pages
             git -C gh-pages-history remote add origin \
               "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
             cp -a allure-report/. gh-pages-history/
             git -C gh-pages-history add .
             git -C gh-pages-history commit -m "chore: publish Allure report"
-            git -C gh-pages-history push -u origin gh-pages
+            git -C gh-pages-history push -u origin HEAD:gh-pages
           fi
 
       - name: Comment pull request report
