@@ -224,6 +224,7 @@ jobs:
         with:
           persist-credentials: false
       - run: docker build -t qa-framework:${{ github.sha }} .
+      - run: mkdir -p artifacts
       - run: |
           docker run --rm \
             -v "${GITHUB_WORKSPACE}:/workspace" \
