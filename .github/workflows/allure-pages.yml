@@ -159,6 +159,9 @@ jobs:
             mkdir gh-pages-history
             git -C gh-pages-history init
             git -C gh-pages-history checkout -B gh-pages
+            git -C gh-pages-history config user.name "github-actions[bot]"
+            git -C gh-pages-history config user.email \
+              "41898282+github-actions[bot]@users.noreply.github.com"
             git -C gh-pages-history remote add origin \
               "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
             cp -a allure-report/. gh-pages-history/
