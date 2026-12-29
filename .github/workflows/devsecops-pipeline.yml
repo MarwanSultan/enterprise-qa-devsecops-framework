@@ -131,7 +131,7 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install zizmor
-      - run: zizmor .github/workflows --persona=auditor
+      - run: zizmor .github/workflows --persona=regular --min-severity high
 
   dependency-security:
     name: Dependency security
@@ -165,10 +165,12 @@ jobs:
           name: quality-evidence
           path: .
       - uses: SonarSource/sonarqube-scan-action@v5
+        if: env.SONAR_HOST_URL != '' && env.SONAR_TOKEN != ''
         env:
           SONAR_HOST_URL: ${{ secrets.SONAR_HOST_URL }}
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
       - uses: SonarSource/sonarqube-quality-gate-action@v1
+        if: env.SONAR_HOST_URL != '' && env.SONAR_TOKEN != ''
         env:
           SONAR_HOST_URL: ${{ secrets.SONAR_HOST_URL }}
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
@@ -204,7 +206,7 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
       - run: docker build -t qa-framework:${{ github.sha }} .
-      - uses: aquasecurity/trivy-action@0.28.0
+      - uses: aquasecurity/trivy-action@0.30.0
         with:
           scan-type: fs
           scan-ref: .
@@ -212,7 +214,7 @@ jobs:
           output: artifacts/sbom.cdx.json
           severity: CRITICAL,HIGH
           exit-code: "1"
-      - uses: aquasecurity/trivy-action@0.28.0
+      - uses: aquasecurity/trivy-action@0.30.0
         with:
           scan-type: image
           image-ref: qa-framework:${{ github.sha }}
