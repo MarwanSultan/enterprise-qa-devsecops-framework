@@ -77,7 +77,7 @@ jobs:
       - name: Run Python tests
         id: pytest
         continue-on-error: true
-        run: .venv/bin/pytest --alluredir=artifacts/allure-results-python
+        run: pytest --alluredir=artifacts/allure-results-python
 
       - name: Generate Allure HTML report
         if: always()
