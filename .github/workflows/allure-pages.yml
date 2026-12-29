@@ -82,11 +82,7 @@ jobs:
       - name: Generate Allure HTML report
         if: always()
         run: |
-          allure generate \
-            allure-results \
-            artifacts/allure-results-python \
-            -o allure-report \
-            --clean
+          npm run report:playwright
           touch allure-report/.nojekyll
 
       - name: Create test summary
