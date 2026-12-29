@@ -50,5 +50,8 @@ RUN addgroup --system qa && adduser --system --ingroup qa qa && \
 
 USER qa
 
+HEALTHCHECK --interval=30s --timeout=5s --start-period=5s --retries=3 \
+  CMD ["python", "-c", "import ssa_qa_framework"]
+
 CMD ["./scripts/run-local-ci.sh"]
 
