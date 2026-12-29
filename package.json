@@ -10,6 +10,7 @@
     "test": "playwright test",
     "test:ui": "playwright test e2e/ssa-critical.spec.js",
     "test:api": "playwright test e2e/api.spec.js --project=chromium",
+    "test:api:smoke": "playwright test e2e/api.spec.js e2e/contracts/item.contract.spec.js --project=chromium --grep \"health|negative|contract\"",
     "test:contract": "playwright test e2e/contracts/item.contract.spec.js --project=chromium",
     "test:routes": "playwright test e2e/routes.spec.js --project=chromium",
     "test:all": "node scripts/clean-allure-playwright.mjs && playwright test",
