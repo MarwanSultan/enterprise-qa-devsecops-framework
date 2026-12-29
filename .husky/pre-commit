@@ -1,7 +1,4 @@
-#!/usr/bin/env sh
-. "$(dirname -- "$0")/_/husky.sh"
-
-npx lint-staged
+npm run lint-staged
 .venv/bin/python -m pip check
 gitleaks protect --staged --no-banner
 

@@ -12,14 +12,17 @@
     "test:api": "playwright test e2e/api.spec.js --project=chromium",
     "test:contract": "playwright test e2e/contracts/item.contract.spec.js --project=chromium",
     "test:routes": "playwright test e2e/routes.spec.js --project=chromium",
-    "test:all": "npm run test:ui && npm run test:api && npm run test:contract && npm run test:routes",
-    "report": "allure generate artifacts/allure-results -o artifacts/allure-report --clean",
+    "test:all": "node scripts/clean-allure-playwright.mjs && npm run test:ui && npm run test:api && npm run test:contract && npm run test:routes",
+    "report:playwright": "allure generate allure-results -o allure-report --clean",
+    "report:prepare": "node scripts/prepare-allure-report.mjs",
+    "report": "npm run report:prepare && allure generate artifacts/allure-results artifacts/allure-results-playwright -o artifacts/allure-report --clean",
     "report:open": "allure open artifacts/allure-report"
   },
   "devDependencies": {
     "@playwright/test": "^1.66.1",
     "@types/node": "^26.6.12",
     "allure-commandline": "2.32.0",
+    "allure-playwright": "^3.17.0",
     "axe-core": "4.10.3",
     "husky": "9.1.7",
     "lint-staged": "15.5.1"

@@ -7,7 +7,7 @@
 | Add JavaScript contract testing | `e2e/contracts/item.contract.spec.js` | `npm run test:contract` |
 | Add parameterized route-call testing | `e2e/routes.spec.js` | `npm run test:routes` |
 | Keep API tests off production | `mock-api/server.js`, loopback-only `127.0.0.1` binding | API tests use the local Playwright `baseURL` |
-| Preserve Husky developer hooks | `.husky/pre-commit`, `.husky/commit-msg`, `.husky/pre-push` | Run `npm run hooks:install`; inspect hook execution |
+| Preserve Husky developer hooks | `.husky/pre-commit`, `.husky/commit-msg`, `.husky/pre-push` | Run `npm run hooks:install`; execute the hooks and confirm lint-staged, dependency, type/test, and secret checks |
 | Integrate SAST | CodeQL and Semgrep in `.github/workflows/devsecops-pipeline.yml` | Mandatory workflow jobs scan Python and JavaScript |
 | Integrate dependency scanning | `pip-audit` and `npm audit` in the dependency-security job | Mandatory workflow job exits non-zero for high findings |
 | Automate dependency updates | `.github/dependabot.yml` | Weekly npm and pip update PRs run the mandatory CI workflow |

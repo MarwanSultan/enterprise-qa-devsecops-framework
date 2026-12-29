@@ -1,0 +1,6 @@
+services:
+  gateway:
+    ports: !override
+      - "${REPORTPORTAL_HOST:-127.0.0.1}:8080:8080"
+      - "${REPORTPORTAL_HOST:-127.0.0.1}:8081:8081"
+      - "${REPORTPORTAL_HOST:-127.0.0.1}:443:443"

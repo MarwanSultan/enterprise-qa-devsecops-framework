@@ -1,0 +1,10 @@
+.git
+.venv
+node_modules
+artifacts
+test-results
+playwright-report
+.pytest_cache
+coverage.xml
+__pycache__
+*.pyc

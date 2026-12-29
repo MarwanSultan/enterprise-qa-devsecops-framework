@@ -1,6 +1,8 @@
+import json
 from collections.abc import Generator
 from pathlib import Path
 
+import allure
 import pytest
 from playwright.sync_api import Browser, BrowserContext, Page, Playwright
 
@@ -12,6 +14,8 @@ from ssa_qa_framework.browser import (
 )
 from ssa_qa_framework.config import Settings, get_settings
 from ssa_qa_framework.mocks.mock_api import MockApiServer
+from ssa_qa_framework.pages.content_page import ContentPage
+from ssa_qa_framework.pages.home_page import HomePage
 
 
 @pytest.hookimpl(hookwrapper=True)
@@ -58,6 +62,21 @@ def page(
     settings: Settings,
 ) -> Generator[Page, None, None]:
     page = browser_context.new_page()
+    console_errors: list[str] = []
+    failed_requests: list[str] = []
+
+    def capture_console(message) -> None:
+        if message.type == "error":
+            console_errors.append(message.text)
+
+    def capture_request_failure(request) -> None:
+        url = request.url
+        if "?" in url:
+            url = url.split("?", 1)[0]
+        failed_requests.append(f"{request.method} {url}")
+
+    page.on("console", capture_console)
+    page.on("requestfailed", capture_request_failure)
     yield page
     test_name = request.node.name
     report = getattr(request.node, "rep_call", None)
@@ -67,6 +86,43 @@ def page(
             output_dir=Path(settings.output_dir),
             test_name=test_name,
         )
+        evidence_dir = Path(settings.output_dir) / "failures" / test_name
+        screenshot = evidence_dir / "screenshot.png"
+        trace = evidence_dir / "trace.zip"
+        if screenshot.exists():
+            allure.attach.file(
+                str(screenshot),
+                name="Failure screenshot",
+                attachment_type=allure.attachment_type.PNG,
+            )
+        if trace.exists():
+            allure.attach.file(
+                str(trace),
+                name="Playwright trace",
+                attachment_type=allure.attachment_type.ZIP,
+            )
+    if console_errors:
+        allure.attach(
+            json.dumps(console_errors, indent=2),
+            name="Browser console errors",
+            attachment_type=allure.attachment_type.JSON,
+        )
+    if failed_requests:
+        allure.attach(
+            json.dumps(failed_requests, indent=2),
+            name="Failed browser requests",
+            attachment_type=allure.attachment_type.JSON,
+        )
+
+
+@pytest.fixture
+def home(page: Page) -> HomePage:
+    return HomePage(page)
+
+
+@pytest.fixture
+def content(page: Page) -> ContentPage:
+    return ContentPage(page)
 
 
 @pytest.fixture(scope="session")

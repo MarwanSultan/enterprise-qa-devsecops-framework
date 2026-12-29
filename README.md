@@ -32,6 +32,7 @@ DevSecOps quality gates.
 - Python 3.12 or newer
 - Node.js 20 or newer
 - npm
+- Gitleaks
 - Allure CLI for local report viewing
 - Docker for container validation
 
@@ -77,6 +78,10 @@ allure generate artifacts/allure-results -o artifacts/allure-report --clean
 allure open artifacts/allure-report
 ```
 
+The Playwright JavaScript suites also publish Allure results. Run
+`npm run test:all` before `npm run report` to include both the Python and
+JavaScript suites in the combined Allure report.
+
 Environment variables use the `SSA_QA_` prefix:
 
 ```bash
@@ -99,11 +104,32 @@ SSA_QA_TIMEOUT_MS=30000
 - Checkov and zizmor.
 - OWASP ZAP passive baseline in an authorized staging environment only.
 
+## Local CI container
+
+Build and run the locally reproducible CI checks:
+
+```bash
+docker build -t qa-framework-ci:test -f Dockerfile .
+docker run --rm qa-framework-ci:test
+```
+
+The image runs Python and JavaScript tests, lint/type checks, npm/pip audits,
+SAST, workflow/IaC checks, Gitleaks, Trivy filesystem scanning, and CycloneDX
+SBOM generation.
+
+Hosted-only checks remain outside the image: CodeQL, SonarQube, GitHub
+Actions action execution, and a recursive Docker image build. The container
+also does not run active DAST or load tests.
+
 CI is authoritative. Husky hooks are fast developer feedback:
 
 ```bash
 npm run hooks:install
 ```
+
+The pre-commit hook runs lint-staged for staged Python files, verifies the
+Python environment with `pip check`, and scans staged changes with Gitleaks.
+Install dependencies and Gitleaks before committing.
 
 No security gate is considered successful unless its scan and required report
 execute. Exceptions require a documented owner, justification, and expiry.
@@ -116,6 +142,10 @@ The JavaScript API and contract tests use `mock-api/server.js`, which binds
 only to `127.0.0.1`. They never send requests to SSA.gov. UI tests remain
 read-only production checks; active security scans require explicit written
 authorization and run only through the protected staging environment.
+
+Allure reports are published to GitHub Pages by
+`.github/workflows/allure-pages.yml`. Configure Pages to use GitHub Actions
+in repository settings, then push to `main` or run the workflow manually.
 
 ## Limitations
 
