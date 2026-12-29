@@ -14,6 +14,7 @@ import { defineConfig, devices } from '@playwright/test';
  */
 export default defineConfig({
   testDir: './e2e',
+  testIgnore: '**/example.spec.js',
   /* Run tests in files in parallel */
   fullyParallel: true,
   /* Fail the build on CI if you accidentally left test.only in the source code. */
@@ -43,16 +44,29 @@ export default defineConfig({
     {
       name: 'chromium',
       use: { ...devices['Desktop Chrome'] },
+      testIgnore: '**/example.spec.js',
     },
 
     {
       name: 'firefox',
       use: { ...devices['Desktop Firefox'] },
+      testIgnore: [
+        '**/example.spec.js',
+        '**/api.spec.js',
+        '**/contracts/**',
+        '**/routes.spec.js',
+      ],
     },
 
     {
       name: 'webkit',
       use: { ...devices['Desktop Safari'] },
+      testIgnore: [
+        '**/example.spec.js',
+        '**/api.spec.js',
+        '**/contracts/**',
+        '**/routes.spec.js',
+      ],
     },
 
     /* Test against mobile viewports. */

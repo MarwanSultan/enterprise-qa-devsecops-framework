@@ -12,7 +12,7 @@
     "test:api": "playwright test e2e/api.spec.js --project=chromium",
     "test:contract": "playwright test e2e/contracts/item.contract.spec.js --project=chromium",
     "test:routes": "playwright test e2e/routes.spec.js --project=chromium",
-    "test:all": "node scripts/clean-allure-playwright.mjs && npm run test:ui && npm run test:api && npm run test:contract && npm run test:routes",
+    "test:all": "node scripts/clean-allure-playwright.mjs && playwright test",
     "report:playwright": "allure generate allure-results artifacts/allure-results-python -o allure-report --clean",
     "report:prepare": "node scripts/prepare-allure-report.mjs",
     "report": "npm run report:prepare && allure generate artifacts/allure-results artifacts/allure-results-playwright -o artifacts/allure-report --clean",
