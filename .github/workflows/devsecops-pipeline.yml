@@ -32,6 +32,8 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -58,6 +60,8 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: "20"
@@ -85,6 +89,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           fetch-depth: 0
+          persist-credentials: false
       - uses: gitleaks/gitleaks-action@v2
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -99,6 +104,8 @@ jobs:
       contents: read
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
       - uses: github/codeql-action/init@v3
         with:
           languages: python,javascript-typescript
@@ -113,6 +120,8 @@ jobs:
       image: semgrep/semgrep:1.108.0
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
       - run: |
           semgrep ci \
             --config p/python \
@@ -127,6 +136,8 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -139,6 +150,8 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -160,6 +173,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           fetch-depth: 0
+          persist-credentials: false
       - uses: actions/download-artifact@v4
         with:
           name: quality-evidence
@@ -182,6 +196,8 @@ jobs:
     needs: [quality, node-quality]
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: "20"
@@ -205,22 +221,25 @@ jobs:
     needs: quality
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
       - run: docker build -t qa-framework:${{ github.sha }} .
-      - uses: aquasecurity/trivy-action@0.30.0
-        with:
-          scan-type: fs
-          scan-ref: .
-          format: cyclonedx
-          output: artifacts/sbom.cdx.json
-          severity: CRITICAL,HIGH
-          exit-code: "1"
-      - uses: aquasecurity/trivy-action@0.30.0
-        with:
-          scan-type: image
-          image-ref: qa-framework:${{ github.sha }}
-          format: table
-          severity: CRITICAL,HIGH
-          exit-code: "1"
+      - run: |
+          docker run --rm \
+            -v "${GITHUB_WORKSPACE}:/workspace" \
+            aquasec/trivy:0.58.2 \
+            fs --exit-code 1 --severity CRITICAL,HIGH /workspace
+      - run: |
+          docker run --rm \
+            -v "${GITHUB_WORKSPACE}:/workspace" \
+            aquasec/trivy:0.58.2 \
+            fs --format cyclonedx --output /workspace/artifacts/sbom.cdx.json \
+            --severity CRITICAL,HIGH /workspace
+      - run: |
+          docker run --rm \
+            aquasec/trivy:0.58.2 \
+            image --exit-code 1 --severity CRITICAL,HIGH \
+            qa-framework:${{ github.sha }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -234,6 +253,8 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -252,6 +273,8 @@ jobs:
     environment: staging
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
       - uses: zaproxy/action-baseline@v0.14.0
         with:
           target: ${{ inputs.authorized_dast_target }}
@@ -272,6 +295,8 @@ jobs:
     environment: staging
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
       - env:
           K6_BASE_URL: ${{ inputs.authorized_k6_target }}
         run: docker run --rm -i -e K6_BASE_URL grafana/k6:0.49.0 run - < performance/api_health.js
