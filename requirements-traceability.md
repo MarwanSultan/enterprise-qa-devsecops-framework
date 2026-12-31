@@ -2,7 +2,9 @@
 
 | Requirement | Implementation | Validation |
 |---|---|---|
+| Run Python API, security, UI, and accessibility tests plus JavaScript API, contract, route, and UI tests in CI | `.github/workflows/devsecops-pipeline.yml`, `.github/workflows/playwright.yml` | Required test jobs run all project test groups and fail on test errors |
 | Preserve ten critical SSA.gov UI journeys | `e2e/ssa-critical.spec.js` and `tests/ui/test_ssa_public.py` | `npm run test:ui -- --project=chromium`; test discovery shows ten IDs |
+| Validate parameterized, negative, and boundary SSA.gov search input behavior | `e2e/ssa-search-smoke.spec.js` | `npx playwright test e2e/ssa-search-smoke.spec.js --project=chromium` |
 | Add JavaScript API testing | `e2e/api.spec.js` | `npm run test:api` |
 | Add JavaScript contract testing | `e2e/contracts/item.contract.spec.js` | `npm run test:contract` |
 | Add parameterized route-call testing | `e2e/routes.spec.js` | `npm run test:routes` |

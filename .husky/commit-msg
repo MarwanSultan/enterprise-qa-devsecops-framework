@@ -3,7 +3,7 @@
 
 commit_msg="$(cat "$1")"
 case "$commit_msg" in
-  feat:*|fix:*|refactor:*|security:*|docs:*|ci:*|chore:*|test:*) ;;
+  feat:*|feat\(*\):*|fix:*|fix\(*\):*|refactor:*|refactor\(*\):*|security:*|security\(*\):*|docs:*|docs\(*\):*|ci:*|ci\(*\):*|chore:*|chore\(*\):*|test:*|test\(*\):*) ;;
   *) echo "Commit message must use a conventional prefix." >&2; exit 1 ;;
 esac
 

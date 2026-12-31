@@ -8,7 +8,7 @@ from urllib.parse import urlparse
 
 
 class MockApiServer:
-    def __init__(self, host: str = "127.0.0.1", port: int = 8765) -> None:
+    def __init__(self, host: str = "127.0.0.1", port: int = 0) -> None:
         self.host = host
         self.port = port
         self._server: ThreadingHTTPServer | None = None
@@ -17,6 +17,7 @@ class MockApiServer:
     def __enter__(self) -> MockApiServer:
         _Handler.reset()
         self._server = ThreadingHTTPServer((self.host, self.port), _Handler)
+        self.port = self._server.server_address[1]
         self._thread = threading.Thread(target=self._server.serve_forever, daemon=True)
         self._thread.start()
         return self

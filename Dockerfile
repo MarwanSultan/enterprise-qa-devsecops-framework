@@ -43,6 +43,7 @@ RUN pip install --no-cache-dir --upgrade pip && \
     pip install --no-cache-dir -e '.[dev]' pip-audit semgrep checkov zizmor && \
     npm ci && \
     playwright install --with-deps chromium && \
+    npx playwright install --with-deps chromium && \
     chmod +x scripts/run-local-ci.sh
 
 RUN addgroup --system qa && adduser --system --ingroup qa qa && \

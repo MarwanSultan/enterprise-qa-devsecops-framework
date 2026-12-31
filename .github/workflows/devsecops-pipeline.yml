@@ -27,13 +27,18 @@ concurrency:
 
 jobs:
   quality:
-    name: Quality and API tests
+    name: Quality and Python tests
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+      - run: npm ci
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -45,6 +50,7 @@ jobs:
       - run: mypy src
       - run: pytest tests/api tests/security -q
       - run: pytest tests/api --cov=ssa_qa_framework.api_client --cov=ssa_qa_framework.models --cov=ssa_qa_framework.mocks.mock_api --cov-report=xml:coverage.xml
+      - run: pytest tests/ui tests/accessibility -q
       - uses: actions/upload-artifact@v4
         if: always()
         with:

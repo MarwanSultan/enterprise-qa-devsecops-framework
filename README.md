@@ -51,6 +51,13 @@ For Firefox and WebKit:
 .venv/bin/playwright install firefox webkit
 ```
 
+The JavaScript Playwright projects use their own browser builds. Install the
+browsers configured for `npx playwright test` with:
+
+```bash
+npx playwright install chromium firefox webkit
+```
+
 ## Commands
 
 ```bash

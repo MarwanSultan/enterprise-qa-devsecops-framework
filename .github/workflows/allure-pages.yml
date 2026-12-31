@@ -47,6 +47,9 @@ jobs:
       - name: Install Playwright browsers
         run: npx playwright install --with-deps chromium firefox webkit
 
+      - name: Install Python Playwright browser
+        run: python -m playwright install --with-deps chromium
+
       - name: Download previous Allure report history
         continue-on-error: true
         shell: bash
@@ -231,3 +234,15 @@ jobs:
               issue_number: context.issue.number,
               body,
             });
+
+      - name: Fail if a test suite failed
+        if: always()
+        env:
+          PLAYWRIGHT_OUTCOME: ${{ steps.playwright.outcome }}
+          PYTEST_OUTCOME: ${{ steps.pytest.outcome }}
+        run: |
+          if [ "$PLAYWRIGHT_OUTCOME" != "success" ] || [ "$PYTEST_OUTCOME" != "success" ]; then
+            echo "Playwright outcome: $PLAYWRIGHT_OUTCOME"
+            echo "Pytest outcome: $PYTEST_OUTCOME"
+            exit 1
+          fi
