@@ -42,6 +42,21 @@ test.describe('Controlled API', () => {
     expect((await request.get(`/items/${item.id}`)).status()).toBe(404);
   });
 
+  test('concurrent item creation returns distinct IDs', async ({ request }) => {
+    const responses = await Promise.all([
+      request.post('/items', {
+        data: { name: 'concurrent one', quantity: 1 },
+      }),
+      request.post('/items', {
+        data: { name: 'concurrent two', quantity: 2 },
+      }),
+    ]);
+
+    expect(responses.map((response) => response.status())).toEqual([201, 201]);
+    const items = await Promise.all(responses.map((response) => response.json()));
+    expect(new Set(items.map((item) => item.id)).size).toBe(2);
+  });
+
   test('negative requests return safe errors', async ({ request }) => {
     const missing = await request.get('/items/999999');
     expect(missing.status()).toBe(404);

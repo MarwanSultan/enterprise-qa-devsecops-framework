@@ -1,4 +1,3 @@
-import allure
 import pytest
 
 from ssa_qa_framework.api_client import APIClient
@@ -6,7 +5,7 @@ from ssa_qa_framework.api_client import APIClient
 pytestmark = [pytest.mark.security, pytest.mark.integration]
 
 
-@allure.id("SEC-CTRL-001")
+@pytest.mark.tc_id("SEC-CTRL-001")
 def test_controlled_api_does_not_expose_powered_by_header(
     api_client: APIClient,
 ) -> None:
@@ -15,7 +14,7 @@ def test_controlled_api_does_not_expose_powered_by_header(
     assert "x-powered-by" not in response.headers
 
 
-@allure.id("SEC-CTRL-002")
+@pytest.mark.tc_id("SEC-CTRL-002")
 def test_controlled_api_does_not_leak_stack_trace(api_client: APIClient) -> None:
     response = api_client.post(
         "/items",

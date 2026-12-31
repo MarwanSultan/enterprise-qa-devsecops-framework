@@ -1,8 +1,8 @@
 # Enterprise QA and DevSecOps Framework
 
 Production-safe Playwright and Pytest framework for public SSA.gov journeys,
-controlled API contract tests, accessibility checks, Allure evidence, and
-DevSecOps quality gates.
+controlled API contract tests, accessibility checks, ReportPortal reporting,
+and DevSecOps quality gates.
 
 ## Safety
 
@@ -24,17 +24,16 @@ DevSecOps quality gates.
 - `e2e/api.spec.js` and `e2e/contracts`: JavaScript API and contract tests
   against a loopback-only mock server.
 - `tests/accessibility`: axe-core WCAG 2.2 AA checks.
-- `.github/workflows/devsecops-pipeline.yml`: quality, SAST, secret, SCA,
-  container, UI, and authorized staging DAST jobs.
+- `.github/workflows/devsecops-pipeline.yml`: the basic Python and Playwright
+  CI jobs.
 
 ## Prerequisites
 
 - Python 3.12 or newer
 - Node.js 20 or newer
 - npm
-- Gitleaks
-- Allure CLI for local report viewing
-- Docker for container validation
+- Gitleaks for the local pre-commit hook
+- Docker for the optional local CI image
 
 ## Installation
 
@@ -60,6 +59,10 @@ npx playwright install chromium firefox webkit
 
 ## Commands
 
+UI suites run headless by default, and CI explicitly enforces headless mode
+for Python browser tests. Local Python debugging can opt into a visible
+browser with `SSA_QA_HEADLESS=false`.
+
 ```bash
 make test
 make smoke
@@ -80,14 +83,32 @@ pytest -m boundary
 pytest -m accessibility
 pytest -m smoke
 pytest -n auto
-pytest --alluredir=artifacts/allure-results
-allure generate artifacts/allure-results -o artifacts/allure-report --clean
-allure open artifacts/allure-report
 ```
 
-The Playwright JavaScript suites also publish Allure results. Run
-`npm run test:all` before `npm run report` to include both the Python and
-JavaScript suites in the combined Allure report.
+## ReportPortal reporting
+
+ReportPortal is optional for local runs. Configure the ReportPortal server
+root URL, project, and API key in the environment. The Python agent also
+requires the `--reportportal` option; the JavaScript Playwright reporter is
+enabled automatically when all three settings are present. The Playwright
+HTML report remains available locally.
+
+```bash
+export RP_ENDPOINT=http://127.0.0.1:8080
+export RP_PROJECT=your_reportportal_project
+export RP_API_KEY=your_reportportal_api_key
+export RP_LAUNCH="Enterprise QA local"
+
+PYTEST_ADDOPTS=--reportportal .venv/bin/pytest
+npm run test:all
+```
+
+The JavaScript agent appends `/api/v2` to `RP_ENDPOINT`; provide the server
+root URL, not an API URL. Do not commit API keys. For local server setup, see
+[REPORTPORTAL_SETUP.md](./REPORTPORTAL_SETUP.md). For GitHub Actions, configure
+the `REPORTPORTAL_API_KEY` secret and `REPORTPORTAL_ENDPOINT` and
+`REPORTPORTAL_PROJECT` repository variables. Reporting is skipped when the
+secret is unavailable, including for forked pull requests.
 
 Environment variables use the `SSA_QA_` prefix:
 
@@ -98,18 +119,14 @@ SSA_QA_HEADLESS=true
 SSA_QA_TIMEOUT_MS=30000
 ```
 
-## Quality and security gates
+## CI checks
 
-- Ruff formatting/linting and MyPy.
-- Pytest and pytest-cov.
-- SonarQube quality gate.
-- CodeQL security-extended and Semgrep for Python and JavaScript.
-- Gitleaks.
-- pip-audit, npm audit, and dependency review.
-- Dependabot weekly npm and Python dependency updates.
-- Trivy filesystem/container scan and CycloneDX SBOM.
-- Checkov and zizmor.
-- OWASP ZAP passive baseline in an authorized staging environment only.
+- Ruff lint/format checks and MyPy.
+- The complete Pytest suite with coverage enforcement.
+- JavaScript syntax checks and the complete headless Playwright suite.
+- `pip-audit` and `npm audit`.
+- Optional ReportPortal results and a Playwright HTML artifact.
+- Gitleaks remains in the local staged-file pre-commit hook, not hosted CI.
 
 ## Local CI container
 
@@ -120,13 +137,29 @@ docker build -t qa-framework-ci:test -f Dockerfile .
 docker run --rm qa-framework-ci:test
 ```
 
-The image runs Python and JavaScript tests, lint/type checks, npm/pip audits,
-SAST, workflow/IaC checks, Gitleaks, Trivy filesystem scanning, and CycloneDX
-SBOM generation.
+Firefox in the image requires the Docker host to support unprivileged Linux
+user namespaces. If Docker Desktop reports `clone() EPERM`, keep the browser
+sandbox enabled and run the complete workflow with `act` or GitHub Actions, or
+use a host that permits user namespaces.
 
-Hosted-only checks remain outside the image: CodeQL, SonarQube, GitHub
-Actions action execution, and a recursive Docker image build. The container
-also does not run active DAST or load tests.
+### Docker/act recovery
+
+If a local `act` run fails while copying `resolv.conf` or reports a read-only
+filesystem, Docker Desktop or the Docker VM has likely exhausted disk capacity
+or retained stale containers. First free at least several gigabytes on macOS,
+restart Docker Desktop, and verify that containers can write:
+
+```bash
+docker run --rm alpine:3.20 sh -c 'touch /tmp/docker-write-test'
+docker ps -a
+docker system df
+```
+
+Review the container/volume output before pruning. Re-run the local workflow
+after the writable-container check succeeds.
+
+The image runs the same core Python/Playwright checks and dependency audits as
+hosted CI. It does not run Gitleaks; that remains a developer pre-commit hook.
 
 CI is authoritative. Husky hooks are fast developer feedback:
 
@@ -138,21 +171,14 @@ The pre-commit hook runs lint-staged for staged Python files, verifies the
 Python environment with `pip check`, and scans staged changes with Gitleaks.
 Install dependencies and Gitleaks before committing.
 
-No security gate is considered successful unless its scan and required report
-execute. Exceptions require a documented owner, justification, and expiry.
+Core CI fails when quality checks, tests, or dependency audits fail.
 
 Dependabot monitors the root npm and Python manifests every Monday. Its pull
-requests run the same CI quality, security, API, contract, UI, and container
-gates as other changes.
+requests run the same core CI checks as other changes.
 
 The JavaScript API and contract tests use `mock-api/server.js`, which binds
 only to `127.0.0.1`. They never send requests to SSA.gov. UI tests remain
-read-only production checks; active security scans require explicit written
-authorization and run only through the protected staging environment.
-
-Allure reports are published to GitHub Pages by
-`.github/workflows/allure-pages.yml`. Configure Pages to use GitHub Actions
-in repository settings, then push to `main` or run the workflow manually.
+read-only production checks; no active security scans run in CI.
 
 ## Limitations
 
@@ -162,6 +188,5 @@ in repository settings, then push to `main` or run the workflow manually.
 - No documented public SSA API was identified during discovery.
 - API tests use a controlled local mock and are explicitly labeled as
   integration tests, not production API tests.
-- SonarQube edition features, protected environments, and authorized staging
-  URLs require repository configuration.
+- Live ReportPortal publication requires repository secrets and variables.
 

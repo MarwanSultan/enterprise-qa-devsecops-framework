@@ -1,45 +1,54 @@
-# Reporting
+# Test Reporting
 
-Run:
+Pytest and Playwright publish test results directly to ReportPortal when
+configured. Reporting is optional; tests still run without credentials.
+Playwright's local HTML report remains enabled as a fallback.
+
+## Local configuration
+
+Set the ReportPortal server root URL, project, and API key:
 
 ```bash
-pytest --alluredir=artifacts/allure-results
-allure generate artifacts/allure-results -o artifacts/allure-report --clean
-allure open artifacts/allure-report
+export RP_ENDPOINT=http://127.0.0.1:8080
+export RP_PROJECT=your_reportportal_project
+export RP_API_KEY=your_reportportal_api_key
+export RP_LAUNCH="Enterprise QA local"
 ```
 
-The combined report includes Pytest and Playwright results:
+Enable the Python agent explicitly:
+
+```bash
+PYTEST_ADDOPTS=--reportportal .venv/bin/pytest
+```
+
+Playwright detects the three required environment variables and adds its
+ReportPortal reporter automatically:
 
 ```bash
 npm run test:all
-.venv/bin/pytest --alluredir=artifacts/allure-results
-npm run report
-npm run report:open
 ```
 
-Allure includes test IDs, severity, feature/story classification, duration,
-failure traces, screenshots, Playwright traces, build/commit metadata,
-executor details, failure categories, browser console errors, failed-request
-summaries, and historical trends. The report generator carries prior report
-history into the next report.
+The JavaScript reporter appends `/api/v2` to `RP_ENDPOINT`; provide the
+ReportPortal server root URL. The Python agent uses the server root URL
+directly. `RP_LAUNCH` is optional.
 
-Redact credentials, cookies, tokens, SSNs, and personal information before
-retaining evidence.
+## GitHub Actions
 
-## GitHub Pages publication
+Configure the `REPORTPORTAL_API_KEY` repository secret and the
+`REPORTPORTAL_ENDPOINT` and `REPORTPORTAL_PROJECT` repository variables.
+The CI workflow enables reporting only when all required settings are present.
+Forked pull requests run the tests without ReportPortal credentials. Test
+results and traces are sent to the configured ReportPortal instance; Playwright
+HTML reports are uploaded as CI artifacts.
 
-The `.github/workflows/allure-pages.yml` workflow builds the combined Allure
-report and publishes `artifacts/allure-report` to GitHub Pages on pushes to
-`main` or manual dispatch.
+## Evidence and data safety
 
-Repository setup:
+Python failures can attach screenshots, Playwright traces, browser console
+errors, failed-request summaries, and known external accessibility findings.
+The Playwright agent can upload failure traces and test steps. API keys must
+remain in environment variables or CI secrets. Do not include credentials,
+cookies, tokens, SSNs, personal information, or sensitive payloads in test
+names, logs, attachments, or test data.
 
-1. Open repository **Settings** > **Pages**.
-2. Set **Source** to **GitHub Actions**.
-3. Ensure Pages is permitted for the repository.
-4. Push to `main` or run the **Publish Allure report** workflow manually.
-
-The workflow publishes test failures as report data rather than preventing
-report generation. Test status is visible in the report manifest and workflow
-summary. Quality gates remain in the DevSecOps workflow.
-
+See [REPORTPORTAL_SETUP.md](./REPORTPORTAL_SETUP.md) for running the local
+ReportPortal Compose stack.

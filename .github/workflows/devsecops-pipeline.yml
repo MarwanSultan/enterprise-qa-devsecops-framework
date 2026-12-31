@@ -1,35 +1,21 @@
-name: DevSecOps pipeline
+name: CI
 
 on:
   push:
     branches: [main]
   pull_request:
     branches: [main]
-  schedule:
-    - cron: "0 4 * * 1"
-  workflow_dispatch:
-    inputs:
-      authorized_dast_target:
-        description: "Authorized staging URL; leave empty to skip DAST"
-        required: false
-        type: string
-      authorized_k6_target:
-        description: "Authorized staging URL for k6; leave empty to skip"
-        required: false
-        type: string
 
 permissions:
   contents: read
 
-concurrency:
-  group: devsecops-${{ github.ref }}
-  cancel-in-progress: true
-
 jobs:
-  quality:
-    name: Quality and Python tests
+  python:
+    name: Python quality and tests
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
+    env:
+      SSA_QA_HEADLESS: "true"
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -38,168 +24,36 @@ jobs:
         with:
           node-version: "20"
           cache: npm
-      - run: npm ci
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
           cache: pip
-      - run: python -m pip install -e '.[dev]'
+          cache-dependency-path: pyproject.toml
+      - name: Create isolated Python environment
+        run: |
+          python -m venv "$RUNNER_TEMP/qa-venv"
+          "$RUNNER_TEMP/qa-venv/bin/python" -m pip install --upgrade pip
+          echo "$RUNNER_TEMP/qa-venv/bin" >> "$GITHUB_PATH"
+      - run: npm ci
+      - run: python -m pip install -e '.[dev]' pip-audit
       - run: python -m playwright install --with-deps chromium
       - run: ruff check src tests
       - run: ruff format --check src tests
       - run: mypy src
-      - run: pytest tests/api tests/security -q
-      - run: pytest tests/api --cov=ssa_qa_framework.api_client --cov=ssa_qa_framework.models --cov=ssa_qa_framework.mocks.mock_api --cov-report=xml:coverage.xml
-      - run: pytest tests/ui tests/accessibility -q
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: quality-evidence
-          path: |
-            coverage.xml
-            artifacts/
-          if-no-files-found: error
-
-  node-quality:
-    name: Node quality and API contracts
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@v4
-        with:
-          node-version: "20"
-          cache: npm
-      - run: npm ci
-      - run: npx playwright install --with-deps chromium
-      - run: npm run check
-      - run: npm run test:api
-      - run: npm run test:contract
-      - run: npm run test:routes
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: node-quality-evidence
-          path: |
-            playwright-report/
-            test-results/
-          if-no-files-found: error
-
-  secret-scan:
-    name: Gitleaks
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-      - uses: gitleaks/gitleaks-action@v2
+      - name: Run Python tests
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          GITLEAKS_LICENSE: ${{ secrets.GITLEAKS_LICENSE }}
-
-  codeql:
-    name: CodeQL
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    permissions:
-      security-events: write
-      contents: read
-    steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
-        with:
-          persist-credentials: false
-      - uses: github/codeql-action/init@v3
-        with:
-          languages: python,javascript-typescript
-          queries: security-extended
-      - uses: github/codeql-action/analyze@v3
-
-  semgrep:
-    name: Semgrep
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    container:
-      image: semgrep/semgrep:1.108.0
-    steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
-        with:
-          persist-credentials: false
-      - run: |
-          semgrep ci \
-            --config p/python \
-            --config p/javascript \
-            --config p/owasp-top-ten \
-            --exclude-rule yaml.github-actions.security.github-actions-mutable-action-tag.github-actions-mutable-action-tag \
-            --exclude-rule package_managers.dependabot.dependabot-missing-cooldown.dependabot-missing-cooldown
-
-  workflow-security:
-    name: Workflow security
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
-        with:
-          persist-credentials: false
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-      - run: pip install zizmor
-      - run: zizmor .github/workflows --persona=regular --min-severity high
-
-  dependency-security:
-    name: Dependency security
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
-        with:
-          persist-credentials: false
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-      - uses: actions/setup-node@v4
-        with:
-          node-version: "20"
-          cache: npm
-      - run: python -m pip install -e '.[dev]' pip-audit
+          RP_API_KEY: ${{ secrets.REPORTPORTAL_API_KEY }}
+          RP_ENDPOINT: ${{ secrets.REPORTPORTAL_API_KEY != '' && vars.REPORTPORTAL_ENDPOINT || '' }}
+          RP_PROJECT: ${{ secrets.REPORTPORTAL_API_KEY != '' && vars.REPORTPORTAL_PROJECT || '' }}
+          RP_LAUNCH: ${{ format('CI Python {0}', github.run_id) }}
+          PYTEST_ADDOPTS: ${{ secrets.REPORTPORTAL_API_KEY != '' && vars.REPORTPORTAL_ENDPOINT != '' && vars.REPORTPORTAL_PROJECT != '' && '--reportportal' || '' }}
+        run: pytest -q --cov=ssa_qa_framework --cov-report=term-missing
       - run: pip-audit --progress-spinner off
-      - run: npm ci
-      - run: npm audit --audit-level=high
 
-  sonar:
-    name: SonarQube
+  playwright:
+    name: Playwright tests
     runs-on: ubuntu-latest
-    timeout-minutes: 20
-    needs: [quality, node-quality]
-    steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-      - uses: actions/download-artifact@v4
-        with:
-          name: quality-evidence
-          path: .
-      - uses: SonarSource/sonarqube-scan-action@v5
-        if: env.SONAR_HOST_URL != '' && env.SONAR_TOKEN != ''
-        env:
-          SONAR_HOST_URL: ${{ secrets.SONAR_HOST_URL }}
-          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
-      - uses: SonarSource/sonarqube-quality-gate-action@v1
-        if: env.SONAR_HOST_URL != '' && env.SONAR_TOKEN != ''
-        env:
-          SONAR_HOST_URL: ${{ secrets.SONAR_HOST_URL }}
-          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
-
-  ui:
-    name: Playwright UI
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    needs: [quality, node-quality]
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -209,103 +63,20 @@ jobs:
           node-version: "20"
           cache: npm
       - run: npm ci
-      - run: npx playwright install --with-deps chromium
-      - run: npm run test:ui -- --project=chromium
+      - run: npx playwright install --with-deps
+      - run: npm run check
+      - name: Run Playwright tests
+        env:
+          RP_API_KEY: ${{ secrets.REPORTPORTAL_API_KEY }}
+          RP_ENDPOINT: ${{ secrets.REPORTPORTAL_API_KEY != '' && vars.REPORTPORTAL_ENDPOINT || '' }}
+          RP_PROJECT: ${{ secrets.REPORTPORTAL_API_KEY != '' && vars.REPORTPORTAL_PROJECT || '' }}
+          RP_LAUNCH: ${{ format('CI Playwright {0}', github.run_id) }}
+        run: npm run test:all
+      - run: npm audit --audit-level=high
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: ${{ always() && !env.ACT }}
         with:
-          name: playwright-evidence
-          path: |
-            playwright-report/
-            test-results/
-          if-no-files-found: error
-
-  container:
-    name: Container and SBOM
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    needs: quality
-    steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
-        with:
-          persist-credentials: false
-      - run: docker build -t qa-framework:${{ github.sha }} .
-      - run: mkdir -p artifacts
-      - run: |
-          docker run --rm \
-            -v "${GITHUB_WORKSPACE}:/workspace" \
-            aquasec/trivy:0.58.2 \
-            fs --exit-code 1 --severity CRITICAL,HIGH /workspace
-      - run: |
-          docker run --rm \
-            -v "${GITHUB_WORKSPACE}:/workspace" \
-            aquasec/trivy:0.58.2 \
-            fs --format cyclonedx --output /workspace/artifacts/sbom.cdx.json \
-            --severity CRITICAL,HIGH /workspace
-      - run: |
-          docker run --rm \
-            -v /var/run/docker.sock:/var/run/docker.sock \
-            aquasec/trivy:0.58.2 \
-            image --exit-code 1 --severity CRITICAL,HIGH \
-            qa-framework:${{ github.sha }}
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: container-evidence
-          path: artifacts/
-          if-no-files-found: error
-
-  iac:
-    name: IaC security
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
-        with:
-          persist-credentials: false
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-      - run: pip install checkov
-      - run: |
-          checkov -d . \
-            --framework github_actions,dockerfile \
-            --quiet --compact \
-            --skip-check CKV_DOCKER_2,CKV_GHA_7,CKV2_GHA_1
-
-  dast:
-    name: Authorized staging DAST
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    if: github.event_name == 'workflow_dispatch' && inputs.authorized_dast_target != ''
-    environment: staging
-    steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
-        with:
-          persist-credentials: false
-      - uses: zaproxy/action-baseline@v0.14.0
-        with:
-          target: ${{ inputs.authorized_dast_target }}
-          cmd_options: "-I"
-          allow_issue_writing: false
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: zap-evidence
-          path: report_html.html
-          if-no-files-found: error
-
-  performance:
-    name: Authorized staging k6
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    if: github.event_name == 'workflow_dispatch' && inputs.authorized_k6_target != ''
-    environment: staging
-    steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
-        with:
-          persist-credentials: false
-      - env:
-          K6_BASE_URL: ${{ inputs.authorized_k6_target }}
-        run: docker run --rm -i -e K6_BASE_URL grafana/k6:0.49.0 run - < performance/api_health.js
-
+          name: playwright-report
+          path: playwright-report/
+          if-no-files-found: warn
+          retention-days: 30

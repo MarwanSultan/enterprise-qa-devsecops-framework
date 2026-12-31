@@ -10,6 +10,9 @@ const searchQueries = [
   { label: 'Unicode text', value: 'benefits café' },
 ];
 
+/**
+ * @param {import("playwright-core").Page} page
+ */
 async function openHome(page) {
   await test.step(
     'Open SSA.gov homepage',

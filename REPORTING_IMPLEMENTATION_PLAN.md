@@ -59,9 +59,12 @@ No credential values or production hostnames are committed.
 
 ## Phase 3: Test Framework Integration
 
+Status: Agents are configured in both runners; live publication and failure
+handling require validation against a configured ReportPortal service.
+
 Python changes:
 
-- Add an optional ReportPortal pytest agent dependency.
+- Add the ReportPortal pytest agent dependency.
 - Add environment-based reporter configuration.
 - Publish test lifecycle, assertions, exceptions, logs, durations, and metadata.
 - Attach existing screenshots/traces through approved artifact hooks.
@@ -111,7 +114,7 @@ Modify the existing GitHub Actions workflows to:
 2. Supply branch, commit, PR, run/build, environment, and unique launch metadata.
 3. Run tests with reporting enabled.
 4. Preserve reports when tests fail.
-5. Upload fallback Allure/Playwright artifacts.
+5. Upload fallback Playwright HTML and test artifacts.
 6. Publish reporting outcome and quality-gate summary.
 7. Prevent duplicate launches through unique execution identifiers.
 

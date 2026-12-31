@@ -23,6 +23,14 @@ cp .env.reportportal.example .env.reportportal
 Replace every `replace-with-a-long-random-password` value. Keep
 `.env.reportportal` private and do not commit it.
 
+The test-agent variables are optional and commented out in the example. To
+publish tests, set `RP_ENDPOINT` to the server root URL, `RP_PROJECT` to the
+ReportPortal project, and `RP_API_KEY` to an API key from the ReportPortal
+profile. Keep the key in an environment variable or secret store. Python
+requires `PYTEST_ADDOPTS=--reportportal`; Playwright enables its reporter when
+all three `RP_*` values are set. The Playwright reporter uses the `/api/v2`
+endpoint derived from the server root.
+
 Generate strong passwords, for example:
 
 ```bash

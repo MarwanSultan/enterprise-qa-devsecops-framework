@@ -1,35 +1,33 @@
-# Pipeline
+# CI Pipeline
 
-The workflow runs Python quality/API tests, Node syntax/API/contract tests,
-secret detection, CodeQL, Semgrep, workflow security, Python and npm
-dependency security, SonarQube, Playwright UI, container/SBOM scanning, and
-Checkov. A manual workflow dispatch can run OWASP ZAP only when an authorized
-staging target is supplied.
+The GitHub Actions workflow runs for pushes and pull requests targeting
+`main`. It contains two parallel jobs: Python quality/tests and Playwright.
+Both jobs fail the workflow when a required check fails.
 
-## Required repository configuration
+## Stages
 
-- Protected `main` branch and required status checks.
-- Protected `staging` environment.
-- `SONAR_HOST_URL` and `SONAR_TOKEN`.
-- Optional `GITLEAKS_LICENSE`.
-- Explicit authorization for every DAST target.
-- Required status checks for every mandatory job.
+1. **Checkout and setup** — create an isolated Python environment, install
+   Python/Node dependencies, and install required Playwright browsers.
+2. **Quality checks** — run Ruff, MyPy, and JavaScript syntax checks.
+3. **Automated tests** — run the full Python suite and all headless
+   Playwright API, contract, route, and UI tests.
+4. **Dependency audits** — run `pip-audit` in an isolated Python environment
+   and `npm audit`.
+5. **Reporting** — optionally publish test results to ReportPortal and upload
+   the Playwright HTML report on GitHub Actions.
 
-## Failure policy
+The API/contract tests use the loopback mock server. Production UI checks are
+read-only.
 
-Missing reports, failed mandatory scans, and failed quality gates block the
-pipeline. Findings are baseline-managed and new critical/high regressions
-block by default.
+## Deliberately excluded
 
-## Measurable gates
+Hosted CI does not run Gitleaks, SAST, SonarQube, container/SBOM, IaC, DAST, or
+load-test jobs. Gitleaks remains enabled in the local staged-file pre-commit
+hook. ReportPortal requires the `REPORTPORTAL_API_KEY` secret and
+`REPORTPORTAL_ENDPOINT` and `REPORTPORTAL_PROJECT` repository variables.
 
-- Ruff, formatting, MyPy, and Python API/security tests must pass.
-- JavaScript syntax checks, API tests, and contract tests must pass.
-- `npm audit --audit-level=high` and `pip-audit` must pass.
-- Dependabot pull requests for npm and Python dependencies must pass the
-  same mandatory CI gates.
-- CodeQL and Semgrep must execute for Python and JavaScript.
-- SonarQube's configured quality gate must pass.
-- Trivy must report no critical/high filesystem or image findings.
-- Playwright UI evidence must be uploaded after the ten critical journeys run.
+## Required status checks
 
+Require the `Python quality and tests` and `Playwright tests` jobs for merges
+to `main`. Other removed scan jobs should not remain as required checks in
+branch protection.

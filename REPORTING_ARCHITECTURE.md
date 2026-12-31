@@ -16,25 +16,24 @@
 - The JavaScript Playwright configuration starts a loopback-only mock API and
   runs API, contract, route, and UI suites.
 
-### Existing reporting
+### Reporting
 
-- Python tests use Allure decorators and can emit Allure results.
+- Python and JavaScript tests publish results through the official
+  ReportPortal agents when configured.
 - Pytest failure handling captures screenshots and Playwright traces.
-- JavaScript Playwright produces HTML reports, test traces on retry, and
-  Playwright test artifacts.
-- GitHub Actions uploads coverage, Allure/Playwright evidence, reports, and
-  container/SBOM artifacts.
-- ReportPortal should be additive. Allure and Playwright HTML reports should
-  remain available as fallback evidence.
+- JavaScript Playwright keeps its HTML reporter and captures test traces.
+- GitHub Actions uploads the Playwright HTML report.
+- ReportPortal is optional and receives results only when its required
+  environment configuration is available.
 
 ### CI/CD and containerization
 
 - GitHub Actions is the current CI/CD platform.
-- The main DevSecOps workflow runs quality checks, tests, SAST, dependency
-  analysis, SonarQube, container/SBOM checks, and staging-only DAST/k6.
+- The main CI workflow runs Python quality/tests, Playwright tests, and
+  dependency audits.
 - A Dockerfile builds a Python/Node Playwright CI image and a local CI runner.
-- No Docker Compose deployment exists in the repository.
-- No `.env` example or ReportPortal deployment configuration exists.
+- The repository includes a ReportPortal Docker Compose deployment and
+  `.env.reportportal.example`.
 
 ## 2. ReportPortal Integration Architecture
 
@@ -48,13 +47,11 @@ flowchart LR
     B --> RP
     RP --> DB[(ReportPortal storage)]
     RP --> UI[ReportPortal dashboard]
-    RP --> Gate[CI quality gate]
-    Gate --> Status[Pipeline pass/fail summary]
 ```
 
-The reporting integration should use ReportPortal agents directly rather than
-importing HTML or Allure output. This preserves test lifecycle events,
-assertions, metadata, attachments, duration, and parallel-worker behavior.
+The reporting integration uses ReportPortal agents directly rather than
+importing generated reports. This preserves test lifecycle events, assertions,
+metadata, attachments, duration, and parallel-worker behavior.
 
 ### Python/Pytest
 
@@ -64,7 +61,7 @@ environment-optional so local tests remain backward compatible.
 Recommended integration points:
 
 - `tests/conftest.py` for shared metadata and lifecycle behavior.
-- `pyproject.toml` for agent configuration or optional dependencies.
+- `pyproject.toml` for the Pytest agent dependency.
 - `src/ssa_qa_framework/browser.py` for artifact path interoperability.
 - CI workflow steps to supply launch metadata and secrets.
 
@@ -169,12 +166,12 @@ reviewable rules or supported platform capabilities.
 - Existing Husky hooks.
 - Python/Pytest test discovery and fixtures.
 - JavaScript Playwright test suites.
-- Allure reporting.
+- ReportPortal agents and Pytest test case identifiers.
 - Playwright HTML reporting.
 - Failure screenshots and trace capture.
 - CI artifact uploads.
 - Loopback-only API/contract testing.
-- Existing SAST, dependency, Sonar, container, and IaC gates.
+- Dependency audits and core test/quality gates.
 
 ## 9. Phase 1 Risks and Decisions
 
@@ -189,9 +186,8 @@ reviewable rules or supported platform capabilities.
 
 ## 10. Phase 1 Outcome
 
-Repository discovery is complete. The recommended approach is an additive
-integration: retain Allure and Playwright HTML evidence, introduce
-ReportPortal agents/reporters, deploy ReportPortal with Docker Compose, and
-consume launch outcomes in configurable CI quality gates.
-
-No framework or CI implementation files were modified during this phase.
+ReportPortal infrastructure and test agents are configured. Playwright HTML
+remains available locally and as CI evidence.
+ReportPortal publication is conditional on credentials and endpoint/project
+configuration. Automated quality-gate consumption of ReportPortal outcomes
+remains a separate follow-up.

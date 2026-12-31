@@ -13,13 +13,14 @@ response-time testing. It is not an SSA.gov API.
 
 ## Evidence
 
-Each test uses isolated browser context. Failures capture full-page
-screenshots and Playwright traces. Allure IDs classify tests. Sensitive values
-must be redacted before artifacts are retained.
+Each test uses an isolated browser context. Failures capture full-page
+screenshots and Playwright traces. Pytest `tc_id` markers preserve test case
+identifiers for ReportPortal. Sensitive values must be redacted before
+artifacts are retained.
 
 ## Security boundaries
 
 Production tests only read public pages. Controlled mock tests can exercise
-authenticated or destructive behavior only in a local test service. DAST and
-performance testing require explicitly authorized non-production targets.
+authenticated or destructive behavior only in a local test service. Hosted CI
+does not run active security or load scans.
 

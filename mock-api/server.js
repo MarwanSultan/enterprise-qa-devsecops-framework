@@ -9,6 +9,7 @@ const initialItems = {
 };
 
 let items = structuredClone(initialItems);
+let nextItemId = Math.max(...Object.keys(initialItems).map(Number)) + 1;
 
 function sendJson(response, status, payload) {
   const body = JSON.stringify(payload);
@@ -88,7 +89,7 @@ const server = http.createServer(async (request, response) => {
         sendJson(response, 422, { detail: 'invalid item' });
         return;
       }
-      const id = Math.max(0, ...Object.keys(items).map(Number)) + 1;
+      const id = nextItemId++;
       const item = { id, ...payload };
       items[id] = item;
       sendJson(response, 201, item);

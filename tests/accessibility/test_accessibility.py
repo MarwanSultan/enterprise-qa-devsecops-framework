@@ -1,6 +1,6 @@
+import json
 from pathlib import Path
 
-import allure
 import pytest
 from playwright.sync_api import expect
 
@@ -28,13 +28,11 @@ def is_known_external_violation(violation: dict) -> bool:
     )
 
 
-@allure.id("SSA-A11Y-001")
-@allure.description(
-    "Fails on unexpected serious/critical axe violations. "
-    "The documented SSA.gov Slick carousel aria-hidden-focus violation is "
-    "reported separately."
-)
-def test_homepage_has_no_serious_or_critical_axe_violations(page, home) -> None:
+@pytest.mark.tc_id("SSA-A11Y-001")
+def test_homepage_has_no_serious_or_critical_axe_violations(
+    page, home, rp_logger
+) -> None:
+    """Report unexpected serious axe findings and identify known SSA issues."""
     axe_path = Path("node_modules/axe-core/axe.min.js")
     assert axe_path.exists(), "Run npm install to install axe-core"
 
@@ -71,19 +69,23 @@ def test_homepage_has_no_serious_or_critical_axe_violations(page, home) -> None:
     ]
 
     if known:
-        allure.attach(
-            str(
-                [
-                    {
-                        **violation,
-                        "classification": "documented-external",
-                        **KNOWN_EXTERNAL_VIOLATIONS[violation["id"]],
-                    }
-                    for violation in known
-                ]
-            ),
-            name="Documented external accessibility findings",
-            attachment_type=allure.attachment_type.TEXT,
+        rp_logger.info(
+            "Documented external accessibility findings",
+            attachment={
+                "name": "Documented external accessibility findings",
+                "data": json.dumps(
+                    [
+                        {
+                            **violation,
+                            "classification": "documented-external",
+                            **KNOWN_EXTERNAL_VIOLATIONS[violation["id"]],
+                        }
+                        for violation in known
+                    ],
+                    indent=2,
+                ).encode(),
+                "mime": "application/json",
+            },
         )
 
     assert not unexpected, (

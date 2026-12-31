@@ -1,4 +1,4 @@
-.PHONY: install install-browsers test smoke api lint typecheck coverage report clean
+.PHONY: install install-browsers test smoke api lint typecheck coverage clean
 
 install:
 	python3 -m venv .venv
@@ -27,9 +27,6 @@ typecheck:
 coverage:
 	.venv/bin/pytest --cov=ssa_qa_framework --cov-report=xml:coverage.xml
 
-report:
-	allure generate artifacts/allure-results -o artifacts/allure-report --clean
-
 clean:
-	rm -rf artifacts allure-results allure-report .pytest_cache .coverage coverage.xml
+	rm -rf artifacts .pytest_cache .coverage coverage.xml
 

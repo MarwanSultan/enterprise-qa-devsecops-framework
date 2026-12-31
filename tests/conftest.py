@@ -1,10 +1,11 @@
 import json
+import logging
 from collections.abc import Generator
 from pathlib import Path
 
-import allure
 import pytest
 from playwright.sync_api import Browser, BrowserContext, Page, Playwright
+from reportportal_client import RPLogger
 
 from ssa_qa_framework.api_client import APIClient
 from ssa_qa_framework.browser import (
@@ -16,6 +17,8 @@ from ssa_qa_framework.config import Settings, get_settings
 from ssa_qa_framework.mocks.mock_api import MockApiServer
 from ssa_qa_framework.pages.content_page import ContentPage
 from ssa_qa_framework.pages.home_page import HomePage
+
+logging.setLoggerClass(RPLogger)
 
 
 @pytest.hookimpl(hookwrapper=True)
@@ -59,6 +62,7 @@ def browser_context(
 def page(
     browser_context: BrowserContext,
     request: pytest.FixtureRequest,
+    rp_logger: logging.Logger,
     settings: Settings,
 ) -> Generator[Page, None, None]:
     page = browser_context.new_page()
@@ -90,29 +94,48 @@ def page(
         screenshot = evidence_dir / "screenshot.png"
         trace = evidence_dir / "trace.zip"
         if screenshot.exists():
-            allure.attach.file(
-                str(screenshot),
-                name="Failure screenshot",
-                attachment_type=allure.attachment_type.PNG,
+            rp_logger.info(
+                "Failure screenshot",
+                attachment={
+                    "name": "Failure screenshot",
+                    "data": screenshot.read_bytes(),
+                    "mime": "image/png",
+                },
             )
         if trace.exists():
-            allure.attach.file(
-                str(trace),
-                name="Playwright trace",
-                attachment_type=allure.attachment_type.ZIP,
+            rp_logger.info(
+                "Playwright trace",
+                attachment={
+                    "name": "Playwright trace",
+                    "data": trace.read_bytes(),
+                    "mime": "application/zip",
+                },
             )
     if console_errors:
-        allure.attach(
-            json.dumps(console_errors, indent=2),
-            name="Browser console errors",
-            attachment_type=allure.attachment_type.JSON,
+        rp_logger.info(
+            "Browser console errors",
+            attachment={
+                "name": "Browser console errors",
+                "data": json.dumps(console_errors, indent=2).encode(),
+                "mime": "application/json",
+            },
         )
     if failed_requests:
-        allure.attach(
-            json.dumps(failed_requests, indent=2),
-            name="Failed browser requests",
-            attachment_type=allure.attachment_type.JSON,
+        rp_logger.info(
+            "Failed browser requests",
+            attachment={
+                "name": "Failed browser requests",
+                "data": json.dumps(failed_requests, indent=2).encode(),
+                "mime": "application/json",
+            },
         )
+
+
+@pytest.fixture(scope="session")
+def rp_logger() -> logging.Logger:
+    logger = logging.getLogger("ssa_qa_framework.reportportal")
+    logger.setLevel(logging.INFO)
+    return logger
 
 
 @pytest.fixture

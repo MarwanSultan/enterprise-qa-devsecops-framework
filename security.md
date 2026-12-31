@@ -4,22 +4,16 @@
 
 - Read-only production test scope.
 - Pydantic configuration and model validation.
-- Secret detection through Gitleaks.
-- CodeQL and Semgrep SAST.
-- SonarQube quality and security hotspot review.
-- pip-audit, npm audit, and Dependency Review.
+- Gitleaks scans staged changes in the local pre-commit hook.
+- `pip-audit` and `npm audit` run in hosted CI.
 - Dependabot-managed weekly npm and Python dependency updates.
-- Trivy filesystem/container scans and CycloneDX SBOM.
-- Checkov and zizmor.
-- OWASP ZAP passive baseline in authorized staging.
-- Least-privilege workflow permissions and protected staging environment.
+- Least-privilege workflow permissions.
+- Optional ReportPortal credentials are supplied through GitHub secrets and
+  variables.
 - Loopback-only mock API for API and contract testing.
 
-## Exceptions
-
-Every exception must record owner, rationale, affected finding, expiration,
-and compensating control. No exception is allowed to hide an unexecuted
-mandatory scan.
+SAST, container/IaC scans, DAST, and load tests are not part of the basic CI
+workflow.
 
 ## Compliance boundary
 

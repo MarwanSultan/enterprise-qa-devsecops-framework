@@ -9,9 +9,9 @@
 - **Accessibility:** axe-core WCAG 2.2 A/AA checks.
 - **Negative:** invalid resources and payloads.
 - **Boundary:** minimum/maximum valid values and adjacent invalid values.
-- **Security:** controlled mock validation and CI SAST/DAST/SCA.
-- **Performance:** response-time guardrail in API tests; k6 is reserved for
-  authorized non-production environments.
+- **Security:** controlled mock validation and local staged-file secret
+  scanning.
+- **Performance:** response-time guardrail in API tests.
 
 ## Production behavior
 
@@ -21,5 +21,6 @@ public information pages.
 
 ## Traceability
 
-Allure IDs map tests to user journeys. Test IDs are listed in `test_design.md`.
+Pytest `tc_id` markers and Playwright test titles map tests to user journeys.
+Test IDs are listed in `test_design.md`.
 

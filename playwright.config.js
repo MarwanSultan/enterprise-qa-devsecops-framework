@@ -1,6 +1,42 @@
 // @ts-check
 import { defineConfig, devices } from '@playwright/test';
 
+const reportPortalValues = [
+  process.env.RP_ENDPOINT,
+  process.env.RP_PROJECT,
+  process.env.RP_API_KEY,
+];
+const configuredReportPortalValues = reportPortalValues.filter(Boolean).length;
+
+if (configuredReportPortalValues !== 0 && configuredReportPortalValues !== 3) {
+  throw new Error(
+    'ReportPortal reporting requires RP_ENDPOINT, RP_PROJECT, and RP_API_KEY.',
+  );
+}
+
+const reporters = [
+  ['html', { open: 'never' }],
+  ['list'],
+];
+
+if (configuredReportPortalValues === 3) {
+  reporters.push([
+    '@reportportal/agent-js-playwright',
+    {
+      apiKey: process.env.RP_API_KEY,
+      endpoint: `${process.env.RP_ENDPOINT.replace(/\/+$/, '')}/api/v2`,
+      project: process.env.RP_PROJECT,
+      launch:
+        process.env.RP_LAUNCH ??
+        `Enterprise QA Playwright ${process.env.GITHUB_RUN_ID ?? 'local'}`,
+      attributes: [{ key: 'framework', value: 'playwright' }],
+      includeTestSteps: true,
+      uploadTrace: true,
+      uploadVideo: false,
+    },
+  ]);
+}
+
 /**
  * Read environment variables from file.
  * https://github.com/motdotla/dotenv
@@ -24,13 +60,10 @@ export default defineConfig({
   /* Opt out of parallel tests on CI. */
   workers: process.env.CI ? 1 : undefined,
   /* Reporter to use. See https://playwright.dev/docs/test-reporters */
-  reporter: [
-    ['html', { open: 'never' }],
-    ['list'],
-    ['allure-playwright', { resultsDir: 'allure-results' }],
-  ],
+  reporter: reporters,
   /* Shared settings for all the projects below. See https://playwright.dev/docs/api/class-testoptions. */
   use: {
+    headless: true,
     /* Base URL to use in actions like `await page.goto('')`. */
     baseURL: process.env.MOCK_API_BASE_URL ?? 'http://127.0.0.1:8765',
 
