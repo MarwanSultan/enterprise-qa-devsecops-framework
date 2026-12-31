@@ -19,7 +19,7 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = [
-  "mypy>=1.14,<2",
+  "mypy>=1.14,<3",
   "ruff>=0.9,<1",
 ]
 
