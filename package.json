@@ -19,7 +19,7 @@
     "@reportportal/agent-js-playwright": "^5.5.1",
     "@playwright/test": "^1.66.1",
     "@types/node": "^26.6.12",
-    "axe-core": "4.10.3",
+    "axe-core": "4.14.1",
     "husky": "9.1.7",
     "lint-staged": "15.5.1"
   },
